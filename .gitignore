@@ -3,3 +3,4 @@ test/
 *.class
 .idea/
 *.iml
+lib/
