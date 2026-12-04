@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 export HADOOP_JARS=${HADOOP_JARS:-$HOME/hjars}
 CP=$(ls $HADOOP_JARS/*.jar | tr '\n' ':')
 mkdir -p target/tools test/input
-javac -proc:none -cp "$CP" -d target/tools tools/MakeSeqFile.java
+if command -v javac >/dev/null; then javac -proc:none --release 8 -Xlint:-options -cp "$CP" -d target/tools tools/MakeSeqFile.java; else echo "javac not found: using prebuilt target/tools"; fi
 python3 tools/make_corpus.py 4000 > test/rows.txt
 rm -rf test/input/* test/work && split -n l/3 -d test/rows.txt test/part-
 for f in test/part-0*; do java -cp "target/tools:$CP" MakeSeqFile $f test/input/$(basename $f).seq; rm $f; done
