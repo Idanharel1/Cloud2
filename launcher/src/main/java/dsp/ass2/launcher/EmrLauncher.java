@@ -17,6 +17,7 @@ import software.amazon.awssdk.services.emr.model.RunJobFlowRequest;
 import software.amazon.awssdk.services.emr.model.RunJobFlowResponse;
 import software.amazon.awssdk.services.emr.model.StepConfig;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /**
@@ -35,7 +36,10 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
  *   input=S3PATH           raw 3-gram input (default: eng-us-all 3gram)
  *   reducers=N             reduce tasks per job (default 8)
  *   maxSplits=K            job 0 reads only the first K input splits (cheap test run)
- *   instances=N            total nodes incl. master (default 5)
+ *   instances=N|auto       total nodes incl. master (default auto: 1 master + core nodes sized
+ *                          by the input size, ceil(GB / gbPerCore), clamped to [minCores, maxCores])
+ *   gbPerCore=G            input GB per core node for auto sizing (default 10)
+ *   minCores=, maxCores=   bounds for auto sizing (default 2 and 8; Learner Lab allows 9 instances)
  *   type=TYPE              instance type (default m4.large)
  *   release=LABEL          EMR release (default emr-6.15.0)
  *   region=REGION          default us-east-1
@@ -99,7 +103,7 @@ public class EmrLauncher {
                 .releaseLabel(a.getOrDefault("release", "emr-6.15.0"))
                 .applications(Application.builder().name("Hadoop").build())
                 .instances(JobFlowInstancesConfig.builder()
-                    .instanceCount(Integer.parseInt(a.getOrDefault("instances", "5")))
+                    .instanceCount(instanceCount(s3, a))
                     .masterInstanceType(type)
                     .slaveInstanceType(type)
                     .keepJobFlowAliveWhenNoSteps(false)
@@ -114,6 +118,29 @@ public class EmrLauncher {
             RunJobFlowResponse res = emr.runJobFlow(req);
             System.out.println("Cluster started: " + res.jobFlowId());
             System.out.println("Steps: " + steps.size() + ". Outputs and stats.tsv files under " + work);
+        }
+    }
+
+    /** Explicit count, or 1 master + core nodes sized by the input object's size (with a cap). */
+    static int instanceCount(S3Client s3, Map<String, String> a) {
+        String v = a.getOrDefault("instances", "auto");
+        if (!"auto".equals(v)) return Integer.parseInt(v);
+        int minCores = Integer.parseInt(a.getOrDefault("minCores", "2"));
+        int maxCores = Integer.parseInt(a.getOrDefault("maxCores", "8"));
+        double gbPerCore = Double.parseDouble(a.getOrDefault("gbPerCore", "10"));
+        String in = a.getOrDefault("input", DEFAULT_INPUT).replaceFirst("^s3a?n?://", "");
+        int slash = in.indexOf('/');
+        try {
+            long bytes = s3.headObject(HeadObjectRequest.builder()
+                .bucket(in.substring(0, slash)).key(in.substring(slash + 1)).build()).contentLength();
+            double gb = bytes / 1e9;
+            int cores = (int) Math.max(minCores, Math.min(maxCores, Math.ceil(gb / gbPerCore)));
+            System.out.printf("Input %.1f GB -> %d core nodes (+1 master)%n", gb, cores);
+            return cores + 1;
+        } catch (RuntimeException e) {
+            System.out.println("Could not read the input size (" + e.getMessage() + "); using "
+                + (minCores + 1) + " nodes");
+            return minCores + 1;
         }
     }
 
