@@ -87,8 +87,27 @@ configurations match the reference exactly (2,705 lines, 145 trigrams skipped as
 | stripes, agg | 751 | 41,852 | 725 |
 | stripes, no agg | 28,263 | 712,798 | 725 |
 
+## Running on EMR (AWS Learner Lab)
+
+1. Start the lab, open "AWS Details" and paste the credentials (including the session token) into
+   `~/.aws/credentials`. They expire when the lab session ends.
+2. Build the job jar: `mvn package` (in the project root).
+3. Create an S3 bucket in us-east-1.
+4. Launch: `cd launcher && mvn -q compile exec:java -Dexec.args="bucket=<your-bucket> stopwords=<path>"`.
+   The launcher uploads the jar, creates the cluster with one step per run, and the cluster
+   terminates itself after the last step or after a failure.
+5. Cheap first run: add `maxSplits=5 instances=3 runs=pairs:true:0,1,2,3,4` to read only a small
+   slice of the input and check the format, order and cost.
+6. Results: `s3://<bucket>/work/<mode>-<agg|noagg>/output/` and `stats.tsv`; logs in `s3://<bucket>/logs/`.
+
+Learner Lab notes: the default EMR roles (`EMR_DefaultRole`, `EMR_EC2_DefaultRole`) must exist in the
+lab account; if they do not, pass `serviceRole=` / `jobFlowRole=` with the roles the lab provides.
+Running instances may be stopped when the lab session ends, so a run must finish within one session.
+
+The launcher was written against AWS SDK for Java v2 but has not been compiled or run yet.
+
 ## Still to do
-- [ ] EMR launcher (AWS SDK) that uploads the jar and adds the steps above
+- [ ] Compile and try the launcher with a cheap first run (`maxSplits=`)
 - [ ] Replace `src/main/resources/stopwords.txt` with the list from the assignment archive
       (or pass `stopwords=s3://...`)
 - [ ] Check one input file: row format, adjacency of a trigram's rows, contraction tokens

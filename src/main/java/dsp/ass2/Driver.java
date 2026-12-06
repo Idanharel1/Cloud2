@@ -11,6 +11,7 @@ import dsp.ass2.jobs.Job1Count;
 import dsp.ass2.jobs.Job2Tables;
 import dsp.ass2.jobs.Job3Join;
 import dsp.ass2.jobs.Job4Sort;
+import dsp.ass2.jobs.LimitedSequenceFileInputFormat;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -51,6 +52,7 @@ import org.apache.hadoop.mapreduce.lib.partition.TotalOrderPartitioner;
  *   reducers=N        reduce tasks per job (default 1)
  *   inputFormat=seq|text   seq for the EMR dataset (default), text for plain local files
  *   stopwords=PATH    optional stop-word list (default: bundled list)
+ *   maxSplits=K       job 0 reads only the first K input splits (cheap test run; default all)
  *   sampleFreq, sampleMax, sampleSplits   job 4 TotalOrderPartitioner sampling (defaults 0.01, 10000, 20)
  *
  * Layout: work/job0 (+ work/job0-N.txt) is shared; each run writes work/<mode>-<agg|noagg>/job1..job3,
@@ -114,7 +116,8 @@ public class Driver {
         Job j = newJob("job0-filter", out);
         j.setMapperClass(Job0Filter.FilterMapper.class);
         j.setNumReduceTasks(0);
-        j.setInputFormatClass("text".equals(a.get("inputFormat")) ? TextInputFormat.class : SequenceFileInputFormat.class);
+        j.setInputFormatClass("text".equals(a.get("inputFormat")) ? TextInputFormat.class : Job0Filter.SeqInput.class);
+        if (a.containsKey("maxSplits")) j.getConfiguration().setInt(LimitedSequenceFileInputFormat.MAX_SPLITS, Integer.parseInt(a.get("maxSplits")));
         FileInputFormat.addInputPath(j, in);
         j.setOutputKeyClass(Text.class);
         j.setOutputValueClass(TwoLongs.class);

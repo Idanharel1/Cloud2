@@ -24,6 +24,9 @@ import org.apache.hadoop.mapreduce.Mapper;
  */
 public class Job0Filter {
 
+    /** Raw input format: SequenceFile<LongWritable, Text>, optionally limited to the first K splits. */
+    public static class SeqInput extends LimitedSequenceFileInputFormat<LongWritable, Text> {}
+
     static final Pattern TOKEN = Pattern.compile("^[a-z0-9]+$");
 
     public static class FilterMapper extends Mapper<LongWritable, Text, Text, TwoLongs> {
