@@ -51,6 +51,7 @@ import org.apache.hadoop.mapreduce.lib.partition.TotalOrderPartitioner;
  *   reducers=N        reduce tasks per job (default 1)
  *   inputFormat=seq|text   seq for the EMR dataset (default), text for plain local files
  *   stopwords=PATH    optional stop-word list (default: bundled list)
+ *   sampleFreq, sampleMax, sampleSplits   job 4 TotalOrderPartitioner sampling (defaults 0.01, 10000, 20)
  *
  * Layout: work/job0 (+ work/job0-N.txt) is shared; each run writes work/<mode>-<agg|noagg>/job1..job3,
  * work/<mode>-<agg|noagg>/output and stats.tsv (the shuffle counters for the report).
@@ -201,7 +202,12 @@ public class Driver {
         if (j.getNumReduceTasks() > 1) {
             // Global order across part files: sample the keys and split them into ranges.
             TotalOrderPartitioner.setPartitionFile(j.getConfiguration(), partitions);
-            InputSampler.writePartitionFile(j, new InputSampler.RandomSampler(0.05, 10000, 10));
+            // Sample of job 4's input records (not all keys): each record is one trigram line, so a
+            // w1w2 with many lines appears more often and the ranges come out roughly equal in lines.
+            double freq = Double.parseDouble(a.getOrDefault("sampleFreq", "0.01"));
+            int maxSamples = Integer.parseInt(a.getOrDefault("sampleMax", "10000"));
+            int maxSplits = Integer.parseInt(a.getOrDefault("sampleSplits", "20"));
+            InputSampler.writePartitionFile(j, new InputSampler.RandomSampler(freq, maxSamples, maxSplits));
             j.setPartitionerClass(TotalOrderPartitioner.class);
         }
         return finish(j, "job4");
