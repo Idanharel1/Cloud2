@@ -90,8 +90,7 @@ public class EmrLauncher {
                     .name(p[0] + "-agg_" + p[1] + "-jobs_" + p[2].replace(',', '_'))
                     .actionOnFailure(ActionOnFailure.TERMINATE_CLUSTER)
                     .hadoopJarStep(HadoopJarStepConfig.builder()
-                        .jar(base + "/jars/ass2.jar")
-                        .mainClass("dsp.ass2.Driver")
+                        .jar(base + "/jars/ass2.jar") // main class comes from the jar's manifest
                         .args(args)
                         .build())
                     .build());

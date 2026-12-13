@@ -76,6 +76,7 @@ public class Driver {
     public static void main(String[] args) throws Exception {
         Map<String, String> a = new HashMap<>();
         for (String s : args) {
+            if (s.equals(Driver.class.getName())) continue; // tolerate "hadoop jar x.jar dsp.ass2.Driver ..."
             int i = s.indexOf('=');
             if (i < 0) throw new IllegalArgumentException("expected key=value, got " + s);
             a.put(s.substring(0, i), s.substring(i + 1));
