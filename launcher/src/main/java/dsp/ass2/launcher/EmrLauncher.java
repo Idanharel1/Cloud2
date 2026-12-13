@@ -120,27 +120,27 @@ public class EmrLauncher {
         }
     }
 
-    /** Explicit count, or 1 master + core nodes sized by the input object's size (with a cap). */
+    /** Explicit count, or 1 master + core nodes sized by the input object's size (with a cap). Always prints the size. */
     static int instanceCount(S3Client s3, Map<String, String> a) {
-        String v = a.getOrDefault("instances", "auto");
-        if (!"auto".equals(v)) return Integer.parseInt(v);
         int minCores = Integer.parseInt(a.getOrDefault("minCores", "2"));
         int maxCores = Integer.parseInt(a.getOrDefault("maxCores", "8"));
         double gbPerCore = Double.parseDouble(a.getOrDefault("gbPerCore", "10"));
         String in = a.getOrDefault("input", DEFAULT_INPUT).replaceFirst("^s3a?n?://", "");
         int slash = in.indexOf('/');
+        double gb = -1;
         try {
             long bytes = s3.headObject(HeadObjectRequest.builder()
                 .bucket(in.substring(0, slash)).key(in.substring(slash + 1)).build()).contentLength();
-            double gb = bytes / 1e9;
-            int cores = (int) Math.max(minCores, Math.min(maxCores, Math.ceil(gb / gbPerCore)));
-            System.out.printf("Input %.1f GB -> %d core nodes (+1 master)%n", gb, cores);
-            return cores + 1;
+            gb = bytes / 1e9;
+            System.out.printf("Input size: %.2f GB (%d bytes)%n", gb, bytes);
         } catch (RuntimeException e) {
-            System.out.println("Could not read the input size (" + e.getMessage() + "); using "
-                + (minCores + 1) + " nodes");
-            return minCores + 1;
+            System.out.println("Could not read the input size: " + e.getMessage());
         }
+        String v = a.getOrDefault("instances", "auto");
+        if (!"auto".equals(v)) return Integer.parseInt(v);
+        int cores = gb < 0 ? minCores : (int) Math.max(minCores, Math.min(maxCores, Math.ceil(gb / gbPerCore)));
+        System.out.println("Auto sizing: " + cores + " core nodes + 1 master");
+        return cores + 1;
     }
 
     private static void upload(S3Client s3, String bucket, String key, Path file) {

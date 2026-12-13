@@ -49,21 +49,37 @@ public class Job0Filter {
             }
         }
 
+        private int printed = 0;
+
+        /** Counts a malformed row and prints the first few per mapper (escaped) to the task's stderr log. */
+        private void malformed(Conf.Counter c, Text value, Context ctx) {
+            ctx.getCounter(c).increment(1);
+            if (printed++ < 5) {
+                StringBuilder b = new StringBuilder();
+                for (char ch : value.toString().toCharArray()) {
+                    if (ch == '\t') b.append("\\t");
+                    else if (ch < 0x20 || ch > 0x7e) b.append(String.format("\\u%04x", (int) ch));
+                    else b.append(ch);
+                }
+                System.err.println("MALFORMED " + c + ": " + b);
+            }
+        }
+
         @Override protected void map(LongWritable key, Text value, Context ctx)
                 throws IOException, InterruptedException {
             // Expected row: "w1 w2 w3 \t year \t match_count \t page_count \t volume_count"
             String[] f = value.toString().split("\t");
-            if (f.length < 3) { ctx.getCounter(Conf.Counter.ROWS_MALFORMED).increment(1); return; }
+            if (f.length < 3) { malformed(Conf.Counter.ROWS_MALFORMED_FIELDS, value, ctx); return; }
             String[] w = f[0].toLowerCase(Locale.ROOT).trim().split(" +");
             long year, count;
             try {
                 year = Long.parseLong(f[1].trim());
                 count = Long.parseLong(f[2].trim());
             } catch (NumberFormatException e) {
-                ctx.getCounter(Conf.Counter.ROWS_MALFORMED).increment(1);
+                malformed(Conf.Counter.ROWS_MALFORMED_NUMBER, value, ctx);
                 return;
             }
-            if (w.length != 3) { ctx.getCounter(Conf.Counter.ROWS_MALFORMED).increment(1); return; }
+            if (w.length != 3) { malformed(Conf.Counter.ROWS_MALFORMED_WORDS, value, ctx); return; }
             for (String t : w) {
                 if (!TOKEN.matcher(t).matches()) { ctx.getCounter(Conf.Counter.ROWS_DROPPED_TOKEN).increment(1); return; }
             }

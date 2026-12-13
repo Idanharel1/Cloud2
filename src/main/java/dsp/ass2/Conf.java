@@ -27,7 +27,12 @@ public final class Conf {
         ROWS_KEPT,
         ROWS_DROPPED_TOKEN,
         ROWS_DROPPED_STOPWORD,
-        ROWS_MALFORMED,
+        /** Row has fewer than 3 tab-separated fields. */
+        ROWS_MALFORMED_FIELDS,
+        /** Year or match_count is not a number. */
+        ROWS_MALFORMED_NUMBER,
+        /** The n-gram field does not split into exactly 3 words. */
+        ROWS_MALFORMED_WORDS,
         /** Trigrams whose r has no table row (0/0 case) - left out of the output. */
         TRIGRAMS_SKIPPED_EMPTY_R,
         TRIGRAMS_WITH_P
