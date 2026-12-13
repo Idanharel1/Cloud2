@@ -1,0 +1,6 @@
+.env
+.git
+target/
+lib/
+test/
+launcher/target/

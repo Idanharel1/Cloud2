@@ -87,6 +87,21 @@ configurations match the reference exactly (2,705 lines, 145 trigrams skipped as
 | stripes, agg | 751 | 41,852 | 725 |
 | stripes, no agg | 28,263 | 712,798 | 725 |
 
+## Docker (recommended: same setup on any computer)
+
+Only Docker is needed; the image builds the jar, the launcher and the Hadoop jars for local runs.
+
+```
+docker build -t dsp-ass2 .
+docker run --rm dsp-ass2 test                      # local end-to-end test, no AWS
+cp .env.example .env                               # fill in credentials, bucket and run settings
+docker run --rm --env-file .env dsp-ass2 launch    # starts the EMR cluster
+```
+
+`.env` holds the Learner Lab credentials (they change every session) and the run settings
+(`RUNS`, `MAX_SPLITS`, `INSTANCES`, ...). It is in `.gitignore` and `.dockerignore`: never commit it
+and never bake it into the image. After editing code, run `docker build` again.
+
 ## Running on EMR (AWS Learner Lab)
 
 1. Start the lab, open "AWS Details" and paste the credentials (including the session token) into
