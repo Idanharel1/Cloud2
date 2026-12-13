@@ -1,0 +1,11 @@
+{
+  "name": "dsp-ass2",
+  "image": "maven:3.9-eclipse-temurin-17",
+  "mounts": ["source=dsp-ass2-m2,target=/root/.m2,type=volume"],
+  "postCreateCommand": "apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 git >/dev/null && ./docker/entrypoint.sh build",
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack"]
+    }
+  }
+}

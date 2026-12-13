@@ -1,18 +1,33 @@
 #!/bin/bash
-# Entry point of the dsp-ass2 image. Commands: test | launch | help
+# Project commands, used by the Docker image and inside the VS Code dev container.
+#   build  - build the job jar, the Hadoop jars for local runs (lib/) and the launcher
+#   test   - local end-to-end test (no AWS)
+#   launch - start an EMR cluster; settings and AWS credentials come from the environment or .env
 set -e
-cd /app
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+# Load .env if present (dev container); with `docker run --env-file .env` the variables are already set.
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
 case "${1:-help}" in
+  build)
+    mvn -q -B package
+    cp target/ass2-1.0.jar target/ass2.jar
+    rm -rf lib
+    mvn -q -B dependency:copy-dependencies -DincludeScope=provided -DoutputDirectory=lib
+    (cd launcher && mvn -q -B compile dependency:copy-dependencies -DoutputDirectory=target/deps)
+    echo "BUILD-OK"
+    ;;
+
   test)
-    HADOOP_JARS=/app/lib ./run-tests.sh
+    HADOOP_JARS="$ROOT/lib" ./run-tests.sh
     ;;
 
   launch)
     : "${BUCKET:?set BUCKET (your S3 bucket) in .env}"
     : "${AWS_ACCESS_KEY_ID:?set the AWS credentials in .env (from Learner Lab > AWS Details)}"
-    args=("bucket=$BUCKET" "jar=/app/target/ass2-1.0.jar")
-    # Optional settings: each one is passed only if it is set in .env.
+    args=("bucket=$BUCKET" "jar=$ROOT/target/ass2-1.0.jar")
+    # Optional settings: each one is passed only if it is set.
     [ -n "$RUNS" ]          && args+=("runs=$RUNS")
     [ -n "$MAX_SPLITS" ]    && args+=("maxSplits=$MAX_SPLITS")
     [ -n "$INSTANCES" ]     && args+=("instances=$INSTANCES")
@@ -31,7 +46,6 @@ case "${1:-help}" in
     ;;
 
   *)
-    echo "usage: docker run --rm dsp-ass2 test"
-    echo "       docker run --rm --env-file .env dsp-ass2 launch"
+    echo "commands: build | test | launch"
     ;;
 esac

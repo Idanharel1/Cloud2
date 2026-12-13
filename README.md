@@ -87,6 +87,16 @@ configurations match the reference exactly (2,705 lines, 145 trigrams skipped as
 | stripes, agg | 751 | 41,852 | 725 |
 | stripes, no agg | 28,263 | 712,798 | 725 |
 
+## VS Code dev container
+
+Open the folder in VS Code → `Ctrl+Shift+P` → **Dev Containers: Reopen in Container**. The first time,
+the container installs Python and runs `./docker/entrypoint.sh build`. Then, in the VS Code terminal:
+
+```
+./docker/entrypoint.sh test      # local end-to-end test
+./docker/entrypoint.sh launch    # EMR, reads .env (copy .env.example and fill it in)
+```
+
 ## Docker (recommended: same setup on any computer)
 
 Only Docker is needed; the image builds the jar, the launcher and the Hadoop jars for local runs.

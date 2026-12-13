@@ -16,12 +16,8 @@ RUN mvn -q -B dependency:go-offline && (cd launcher && mvn -q -B dependency:go-o
 
 COPY . .
 
-# Job jar (target/ass2-1.0.jar), Hadoop jars for local runs (lib/), launcher classes and its jars.
-RUN mvn -q -B package \
-    && cp target/ass2-1.0.jar target/ass2.jar \
-    && mvn -q -B dependency:copy-dependencies -DincludeScope=provided -DoutputDirectory=lib \
-    && cd launcher \
-    && mvn -q -B compile dependency:copy-dependencies -DoutputDirectory=target/deps
+# Job jar, Hadoop jars for local runs (lib/), launcher classes and its jars.
+RUN ./docker/entrypoint.sh build
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
 CMD ["help"]
