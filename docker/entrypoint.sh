@@ -58,7 +58,33 @@ case "${1:-help}" in
     exec java -cp "launcher/target/classes:launcher/target/deps/*" dsp.ass2.launcher.EmrLauncher "${args[@]}"
     ;;
 
+  download)
+    # Copies the 4 stats.tsv files and both outputs from S3 into results/ (needs the .env credentials).
+    : "${BUCKET:?set BUCKET in .env}"
+    if ! command -v aws >/dev/null; then
+      echo "Installing AWS CLI..."
+      apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
+      curl -sS -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+      (cd /tmp && unzip -q -o awscliv2.zip && ./aws/install --update >/dev/null)
+    fi
+    export AWS_DEFAULT_REGION="${REGION:-us-east-1}"
+    for run in pairs-agg stripes-agg pairs-noagg stripes-noagg; do
+      mkdir -p "results/$run"
+      aws s3 cp "s3://$BUCKET/work/$run/stats.tsv" "results/$run/stats.tsv" --only-show-errors || echo "no stats for $run"
+    done
+    for run in pairs-agg stripes-agg; do
+      aws s3 sync "s3://$BUCKET/work/$run/output" "results/$run/output" --only-show-errors || echo "no output for $run"
+    done
+    echo "DOWNLOAD-OK: see results/"
+    ;;
+
+  report)
+    # Statistics report (markdown) from the downloaded stats.tsv files, and pairs vs stripes output check.
+    python3 tools/stats_report.py results > results/statistics.md && echo "wrote results/statistics.md"
+    python3 tools/compare_outputs.py results/pairs-agg/output results/stripes-agg/output
+    ;;
+
   *)
-    echo "commands: build | test | launch"
+    echo "commands: build | test | launch | download | report"
     ;;
 esac

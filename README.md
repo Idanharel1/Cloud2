@@ -95,6 +95,8 @@ the container installs Python and runs `./docker/entrypoint.sh build`. Then, in 
 ```
 ./docker/entrypoint.sh test      # local end-to-end test
 ./docker/entrypoint.sh launch    # EMR, reads .env (copy .env.example and fill it in)
+./docker/entrypoint.sh download  # stats.tsv of the 4 runs and both outputs from S3 into results/
+./docker/entrypoint.sh report    # results/statistics.md and a pairs-vs-stripes output check
 ```
 
 ## Docker (recommended: same setup on any computer)
