@@ -41,6 +41,7 @@ case "${1:-help}" in
     [ -n "$GB_PER_CORE" ]   && args+=("gbPerCore=$GB_PER_CORE")
     [ -n "$MIN_CORES" ]     && args+=("minCores=$MIN_CORES")
     [ -n "$MAX_CORES" ]     && args+=("maxCores=$MAX_CORES")
+    [ -n "$JOB_CONF" ]      && args+=("jobConf=$JOB_CONF")
     echo "Launcher arguments: ${args[*]}"
     exec java -cp "launcher/target/classes:launcher/target/deps/*" dsp.ass2.launcher.EmrLauncher "${args[@]}"
     ;;

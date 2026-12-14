@@ -52,6 +52,7 @@ import org.apache.hadoop.mapreduce.lib.partition.TotalOrderPartitioner;
  *   reducers=N        reduce tasks per job (default 1)
  *   inputFormat=seq|text   seq for the EMR dataset (default), text for plain local files
  *   stopwords=PATH    optional stop-word list (default: bundled list)
+ *   conf:KEY=VALUE    a Hadoop setting applied to every job (repeatable)
  *   maxSplits=K       job 0 reads only the first K input splits (cheap test run; default all)
  *   sampleFreq, sampleMax, sampleSplits   job 4 TotalOrderPartitioner sampling (defaults 0.01, 10000, 20)
  *
@@ -75,13 +76,19 @@ public class Driver {
 
     public static void main(String[] args) throws Exception {
         Map<String, String> a = new HashMap<>();
+        Configuration conf = new Configuration();
         for (String s : args) {
             if (s.equals(Driver.class.getName())) continue; // tolerate "hadoop jar x.jar dsp.ass2.Driver ..."
+            if (s.startsWith("conf:")) { // Hadoop setting for every job, e.g. conf:mapreduce.map.memory.mb=1024
+                int j = s.indexOf('=');
+                conf.set(s.substring(5, j), s.substring(j + 1));
+                continue;
+            }
             int i = s.indexOf('=');
             if (i < 0) throw new IllegalArgumentException("expected key=value, got " + s);
             a.put(s.substring(0, i), s.substring(i + 1));
         }
-        System.exit(new Driver(new Configuration(), a).run() ? 0 : 1);
+        System.exit(new Driver(conf, a).run() ? 0 : 1);
     }
 
     boolean run() throws Exception {

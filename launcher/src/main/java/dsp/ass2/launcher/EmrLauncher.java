@@ -35,6 +35,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
  *   runs=SPEC              ';'-separated mode:agg:jobs (default: the four statistics runs)
  *   input=S3PATH           raw 3-gram input (default: eng-us-all 3gram)
  *   reducers=N             reduce tasks per job (default 8)
+ *   jobConf=K=V,K=V        Hadoop settings passed to every job (e.g. mapreduce.map.memory.mb=1024)
  *   maxSplits=K            job 0 reads only the first K input splits (cheap test run)
  *   instances=N|auto       total nodes incl. master (default auto: 1 master + core nodes sized
  *                          by the input size, ceil(GB / gbPerCore), clamped to [minCores, maxCores])
@@ -86,6 +87,8 @@ public class EmrLauncher {
                 args.add("reducers=" + a.getOrDefault("reducers", "8"));
                 if (stopArg != null) args.add(stopArg);
                 if (a.containsKey("maxSplits")) args.add("maxSplits=" + a.get("maxSplits"));
+                if (a.containsKey("jobConf"))
+                    for (String kv : a.get("jobConf").split(",")) if (!kv.trim().isEmpty()) args.add("conf:" + kv.trim());
                 steps.add(StepConfig.builder()
                     .name(p[0] + "-agg_" + p[1] + "-jobs_" + p[2].replace(',', '_'))
                     .actionOnFailure(ActionOnFailure.TERMINATE_CLUSTER)
