@@ -7,7 +7,16 @@ set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 # Load .env if present (dev container); with `docker run --env-file .env` the variables are already set.
-if [ -f .env ]; then set -a; . ./.env; set +a; fi
+# Read line by line (not with `source`) so values like RUNS=a;b;c are taken literally, as with --env-file.
+if [ -f .env ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    case "$line" in ''|'#'*) continue ;; esac
+    key="${line%%=*}"; val="${line#*=}"
+    val="${val%\"}"; val="${val#\"}"
+    export "$key=$val"
+  done < .env
+fi
 
 case "${1:-help}" in
   build)
