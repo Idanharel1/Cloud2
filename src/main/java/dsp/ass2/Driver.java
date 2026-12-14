@@ -99,8 +99,11 @@ public class Driver {
         Path job0 = new Path(work, "job0");
         Path nFile = new Path(work, "job0-N.txt");
         Path run = new Path(work, mode + "-" + (agg ? "agg" : "noagg"));
-        Path job1 = new Path(run, "job1"), job2 = new Path(run, "job2"), job3 = new Path(run, "job3");
-        Path out = new Path(run, "output");
+        Path job1 = new Path(run, "job1"), job2 = new Path(run, "job2");
+        // With the MLE fallback, jobs 3-4 read the same job1/job2 but write under <run>/mle/.
+        Path late = "mle".equalsIgnoreCase(base.get(Conf.FALLBACK, "none")) ? new Path(run, "mle") : run;
+        Path job3 = new Path(late, "job3");
+        Path out = new Path(late, "output");
 
         base.set(Conf.MODE, mode);
         base.setBoolean(Conf.AGG, agg);
@@ -111,9 +114,9 @@ public class Driver {
         if (jobs.contains("1") && !runJob1(stripes, job0, job1)) return false;
         if (jobs.contains("2") && !runJob2(job1, job2)) return false;
         if (jobs.contains("3") && !runJob3(stripes, job1, job2, job3, readN(nFile))) return false;
-        if (jobs.contains("4") && !runJob4(stripes, job3, out, new Path(run, "job4-partitions"))) return false;
+        if (jobs.contains("4") && !runJob4(stripes, job3, out, new Path(late, "job4-partitions"))) return false;
 
-        writeText(new Path(run, "stats.tsv"), stats.toString());
+        writeText(new Path(late, "stats.tsv"), stats.toString());
         System.out.println(stats);
         return true;
     }

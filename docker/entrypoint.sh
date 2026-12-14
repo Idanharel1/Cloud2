@@ -74,6 +74,12 @@ case "${1:-help}" in
     done
     for run in pairs-agg stripes-agg; do
       aws s3 sync "s3://$BUCKET/work/$run/output" "results/$run/output" --only-show-errors || echo "no output for $run"
+      # Optional MLE-fallback variant (jobs 3-4 with dsp.fallback=mle), kept separately.
+      if aws s3 ls "s3://$BUCKET/work/$run/mle/output/" >/dev/null 2>&1; then
+        mkdir -p "results/$run/mle"
+        aws s3 cp "s3://$BUCKET/work/$run/mle/stats.tsv" "results/$run/mle/stats.tsv" --only-show-errors || true
+        aws s3 sync "s3://$BUCKET/work/$run/mle/output" "results/$run/mle/output" --only-show-errors
+      fi
     done
     echo "DOWNLOAD-OK: see results/"
     ;;
@@ -82,6 +88,10 @@ case "${1:-help}" in
     # Statistics report (markdown) from the downloaded stats.tsv files, and pairs vs stripes output check.
     python3 tools/stats_report.py results > results/statistics.md && echo "wrote results/statistics.md"
     python3 tools/compare_outputs.py results/pairs-agg/output results/stripes-agg/output
+    if [ -d results/pairs-agg/mle/output ] && [ -d results/stripes-agg/mle/output ]; then
+      echo "MLE-fallback variant:"
+      python3 tools/compare_outputs.py results/pairs-agg/mle/output results/stripes-agg/mle/output
+    fi
     ;;
 
   *)

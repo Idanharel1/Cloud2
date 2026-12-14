@@ -50,12 +50,14 @@ public class Job3Join {
     /** Shared logic: remember the current row's stats; compute P or skip (0/0) for each trigram. */
     abstract static class JoinReducer<KO, VO> extends Reducer<RTagKey, Text, KO, VO> {
         private long n;
+        private boolean mle;
         private long curR = -1;
         private Stats4 cur;
 
         @Override protected void setup(Context ctx) {
             n = ctx.getConfiguration().getLong(Conf.N, -1);
             if (n <= 0) throw new IllegalStateException("N was not passed to job 3");
+            mle = "mle".equalsIgnoreCase(ctx.getConfiguration().get(Conf.FALLBACK, "none"));
         }
 
         @Override protected void reduce(RTagKey key, Iterable<Text> vals, Context ctx)
@@ -67,8 +69,16 @@ public class Job3Join {
             }
             boolean haveRow = curR == key.r && cur != null && (cur.n0 + cur.n1) > 0;
             for (Text v : vals) {
-                if (!haveRow) { ctx.getCounter(Conf.Counter.TRIGRAMS_SKIPPED_EMPTY_R).increment(1); continue; }
-                double p = (double) (cur.t01 + cur.t10) / ((double) n * (double) (cur.n0 + cur.n1));
+                double p;
+                if (haveRow) {
+                    p = (double) (cur.t01 + cur.t10) / ((double) n * (double) (cur.n0 + cur.n1));
+                } else if (mle) {
+                    p = (double) key.r / (double) n; // empty row: maximum-likelihood estimate
+                    ctx.getCounter(Conf.Counter.TRIGRAMS_FALLBACK_MLE).increment(1);
+                } else {
+                    ctx.getCounter(Conf.Counter.TRIGRAMS_SKIPPED_EMPTY_R).increment(1);
+                    continue;
+                }
                 String t = v.toString();
                 int cut = t.lastIndexOf(' ');
                 emit(t.substring(0, cut), t.substring(cut + 1), p, ctx);

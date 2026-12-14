@@ -14,7 +14,7 @@ P(w1w2w3) = (T_r^01 + T_r^10) / (N · (N_r^0 + N_r^1)), where r = c0 + c1 (the t
 | Corpus split | per input row, by year parity: even year → part 0, odd → part 1 |
 | r | c0 + c1 (confirmed by the lecturer); the tables are built from per-part counts |
 | N | total kept trigram instances in both parts (after filtering) |
-| Empty rows (0/0) | trigram left out of the output, counted in `TRIGRAMS_SKIPPED_EMPTY_R` |
+| Empty rows (0/0) | trigram left out of the output, counted in `TRIGRAMS_SKIPPED_EMPTY_R` (default). Optional variant `dsp.fallback=mle`: P = r/N, written to `<run>/mle/` |
 | Case | everything lowercased |
 | Tokens | a trigram is kept only if every token matches `^[a-z0-9]+$` (numbers kept) |
 | Stop words | trigram dropped if any of its 3 words is a stop word |

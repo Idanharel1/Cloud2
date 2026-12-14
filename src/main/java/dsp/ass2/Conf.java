@@ -10,6 +10,9 @@ public final class Conf {
     public static final String AGG = "dsp.agg";
     /** Total number of kept trigram instances in both parts. */
     public static final String N = "dsp.N";
+    /** What job 3 does with a trigram whose r has no table row (0/0): "none" = leave it out (default),
+     *  "mle" = P = r / N. With "mle", jobs 3-4 write under <run>/mle/ so the default output is kept. */
+    public static final String FALLBACK = "dsp.fallback";
     /** Optional path (local/HDFS/S3) of a stop-word list, one word per line. Default: bundled list. */
     public static final String STOPWORDS = "dsp.stopwords";
 
@@ -35,6 +38,8 @@ public final class Conf {
         ROWS_MALFORMED_WORDS,
         /** Trigrams whose r has no table row (0/0 case) - left out of the output. */
         TRIGRAMS_SKIPPED_EMPTY_R,
+        /** Trigrams whose r has no table row, given P = r / N (only with dsp.fallback=mle). */
+        TRIGRAMS_FALLBACK_MLE,
         TRIGRAMS_WITH_P
     }
 }

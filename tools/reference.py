@@ -2,6 +2,7 @@
 import re, sys
 from collections import defaultdict
 rows_file, stop_file = sys.argv[1], sys.argv[2]
+mle = len(sys.argv) > 3 and sys.argv[3] == "--mle"
 stop = {w.strip().lower() for w in open(stop_file) if w.strip()}
 tok = re.compile(r"^[a-z0-9]+$")
 c = defaultdict(lambda: [0, 0]); N = 0
@@ -19,8 +20,11 @@ for c0, c1 in c.values():
 out = []; skipped = 0
 for t, (c0, c1) in c.items():
     r = c0 + c1; d = N0[r] + N1[r]
-    if d == 0: skipped += 1; continue
-    p = (T01[r] + T10[r]) / (N * d)
+    if d == 0:
+        if not mle: skipped += 1; continue
+        p = r / N
+    else:
+        p = (T01[r] + T10[r]) / (N * d)
     w1, w2, w3 = t.split()
     out.append((f"{w1} {w2}", -p, w3, p))
 out.sort()
