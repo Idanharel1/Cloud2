@@ -13,6 +13,9 @@ if [ -f .env ]; then
     line="${line%$'\r'}"
     case "$line" in ''|'#'*) continue ;; esac
     key="${line%%=*}"; val="${line#*=}"
+    # Trim spaces/tabs around key and value (a pasted trailing space breaks the AWS signature).
+    key="$(printf '%s' "$key" | tr -d ' \t')"
+    val="$(printf '%s' "$val" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
     val="${val%\"}"; val="${val#\"}"
     export "$key=$val"
   done < .env
