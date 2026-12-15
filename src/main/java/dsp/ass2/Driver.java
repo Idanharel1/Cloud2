@@ -245,7 +245,9 @@ public class Driver {
     }
 
     private boolean finish(Job j, String label) throws Exception {
+        long start = System.currentTimeMillis();
         boolean ok = j.waitForCompletion(true);
+        stats.append(label).append("\tELAPSED_MS\t").append(System.currentTimeMillis() - start).append('\n');
         Counters c = j.getCounters();
         for (TaskCounter t : REPORTED) stats.append(label).append('\t').append(t).append('\t')
             .append(c.findCounter(t).getValue()).append('\n');

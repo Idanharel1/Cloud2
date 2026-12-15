@@ -5,6 +5,18 @@ import os, sys
 RUNS = [("pairs-agg", "pairs", "with"), ("pairs-noagg", "pairs", "without"),
         ("stripes-agg", "stripes", "with"), ("stripes-noagg", "stripes", "without")]
 JOBS = ["job1", "job2", "job3", "job4"]
+DESCRIPTIONS = {
+    "job0": "Filter (map-only): reads the raw 3-gram rows, lowercases, drops stop words and non-alphanumeric tokens, "
+            "assigns each row to part 0 or 1 by year parity and sums N. No shuffle, so nothing is sent to reducers.",
+    "job1": "Count: sums the per-row counts into c0 and c1 for every trigram. Pairs key = the trigram; "
+            "stripes key = w1w2 with a stripe {w3: (c0, c1)}.",
+    "job2": "Tables: each trigram adds (N0=1, T01=c1) to row c0 and (N1=1, T10=c0) to row c1; "
+            "the reducer sums them into r -> N_r^0, T_r^01, N_r^1, T_r^10.",
+    "job3": "Join: reducer-side join with secondary sort. Key (r, tag): the stats row for r arrives before the trigrams "
+            "whose total count is r, so P = (T01 + T10) / (N (N0 + N1)) is computed holding only 4 numbers.",
+    "job4": "Sort: orders the output by w1w2 ascending, then P descending, globally across files "
+            "(TotalOrderPartitioner). Pairs key = (w1w2, P, w3); stripes key = w1w2 with {w3: P}.",
+}
 base = sys.argv[1] if len(sys.argv) > 1 else "results"
 
 def load(run):
@@ -31,6 +43,7 @@ for job in JOBS:
     if not rows:
         continue
     print(f"## {job}\n")
+    print(DESCRIPTIONS[job] + "\n")
     print("| Implementation | Local aggregation | Map output records | Records sent to reducers | Size (bytes) | Distinct keys |")
     print("| --- | --- | --- | --- | --- | --- |")
     for r, impl, agg, d in rows:
@@ -40,6 +53,20 @@ for job in JOBS:
 d0 = data.get("pairs-agg") or {}
 if ("job0", "N") in d0:
     print("## Job 0 (map-only, no shuffle)\n")
+    print(DESCRIPTIONS["job0"] + "\n")
     for k in ["MAP_INPUT_RECORDS", "ROWS_KEPT", "ROWS_DROPPED_STOPWORD", "ROWS_DROPPED_TOKEN", "ROWS_MALFORMED_WORDS", "N"]:
         if ("job0", k) in d0:
             print(f"- {k}: {fmt(d0[('job0', k)])}")
+
+timings = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reports", "timings.tsv")
+if os.path.exists(timings):
+    rows = [l.rstrip("\n").split("\t") for l in open(timings)][1:]
+    print("\n## Running time (EMR, full corpus)\n")
+    print("| Run | Jobs | Cluster | Minutes | Notes |")
+    print("| --- | --- | --- | --- | --- |")
+    for r in rows:
+        print("| " + " | ".join(r) + " |")
+    print("\nJob 0 dominates (it reads all 122 GB once). Runs that reuse its output take under an hour. "
+          "Without local aggregation, jobs 1-2 took about the same time as with it (43-44 vs about 40 minutes) although "
+          "they moved 39x more records: the bottleneck is reading and parsing on the 2-vCPU nodes, not the network. "
+          "Aggregation still saves network, disk and sort work, which is what the counters above show.")
