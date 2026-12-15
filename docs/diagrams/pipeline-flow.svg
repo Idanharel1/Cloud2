@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 984" width="760" height="984" font-family="Inter, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1532" width="760" height="1532" font-family="Inter, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif" font-size="13">
 <title>Five MapReduce jobs turn 122 GB of n-grams into a sorted probability list</title>
-<rect width="760" height="984" fill="#ffffff"/>
+<rect width="760" height="1532" fill="#ffffff"/>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
 <text x="24" y="30" font-size="15" font-weight="600" fill="#1f2328" xml:space="preserve">Five MapReduce jobs turn 122 GB of n-grams into a sorted probability list</text>
 <text x="24" y="50" font-size="11.5" fill="#59636e" xml:space="preserve">Left: what each job does. Right: one trigram followed through the pipeline (illustrative counts).</text>
@@ -37,8 +37,8 @@
 <text x="64" y="376" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">Job 1 · Count (pairs or stripes)</text>
 <text x="64" y="394" font-size="11.5" fill="#59636e" xml:space="preserve">Map: trigram, (count, 0) or (0, count) by part.</text>
 <text x="64" y="410" font-size="11.5" fill="#59636e" xml:space="preserve">Reduce: sum per trigram, giving c0 and c1.</text>
-<text x="64" y="426" font-size="11.5" fill="#59636e" xml:space="preserve">Stripes: key w1 w2, value a map w3 → (c0, c1).</text>
-<text x="64" y="442" font-size="11.5" fill="#59636e" xml:space="preserve">In-mapper sum + combiner shrink the shuffle.</text>
+<text x="64" y="426" font-size="11.5" fill="#59636e" xml:space="preserve">Four ways to run it: pairs or stripes, with or</text>
+<text x="64" y="442" font-size="11.5" fill="#59636e" xml:space="preserve">without local aggregation (panel at the bottom).</text>
 </g>
 <g id="job1-example">
 <rect x="424" y="352" width="312" height="46" rx="6" fill="#f3f5f7" stroke="#d1d9e0" stroke-width="1.25"/>
@@ -104,4 +104,50 @@
 <text x="236" y="602.0" font-size="11.5" fill="#59636e" xml:space="preserve">count tables, one row per r</text>
 <text x="236" y="742.0" font-size="11.5" fill="#59636e" xml:space="preserve">every trigram with its P</text>
 <text x="24" y="964" font-size="11.5" fill="#59636e" xml:space="preserve">Job 3 reads both Job 1 (the trigram counts, arrow on the left) and Job 2 (the tables).</text>
+<line x1="24" y1="996" x2="736" y2="996" stroke="#d1d9e0" stroke-width="1"/>
+<text x="24" y="1026" font-size="15" font-weight="600" fill="#1f2328" xml:space="preserve">Job 1 four ways: what the mappers send to the reducers</text>
+<text x="24" y="1046" font-size="11.5" fill="#59636e" xml:space="preserve">Example mapper input (output of Job 0, rows of the same trigram are next to each other):</text>
+<g id="cfg-input">
+<rect x="24" y="1058" width="712" height="62" rx="6" fill="#f3f5f7" stroke="#d1d9e0" stroke-width="1.25"/>
+<text x="36" y="1080" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine glass   part 0   6</text>
+<text x="36" y="1096" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine glass   part 0   8</text>
+<text x="36" y="1112" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine bottle  part 1   3</text>
+</g>
+<text x="24" y="1156" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">Pairs: key = the trigram</text>
+<text x="24" y="1172" font-size="11.5" fill="#59636e" xml:space="preserve">many small records</text>
+<text x="392" y="1156" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">Stripes: key = w1 w2, value = a map of w3</text>
+<text x="392" y="1172" font-size="11.5" fill="#59636e" xml:space="preserve">fewer, bigger records: one per word pair</text>
+<g id="cfg-pn">
+<rect x="24" y="1188" width="344" height="116" rx="8" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="40" y="1212" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">Without local aggregation</text>
+<text x="40" y="1234" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine glass   (6, 0)</text>
+<text x="40" y="1250" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine glass   (8, 0)</text>
+<text x="40" y="1266" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine bottle  (0, 3)</text>
+<text x="40" y="1290" font-size="11.5" font-weight="600" fill="#59636e" xml:space="preserve">sent to the reducers: 3 records</text>
+</g>
+<g id="cfg-sn">
+<rect x="392" y="1188" width="344" height="116" rx="8" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="408" y="1212" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">Without local aggregation</text>
+<text x="408" y="1234" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine   [glass (6, 0)]</text>
+<text x="408" y="1250" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine   [glass (8, 0)]</text>
+<text x="408" y="1266" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine   [bottle (0, 3)]</text>
+<text x="408" y="1290" font-size="11.5" font-weight="600" fill="#59636e" xml:space="preserve">sent to the reducers: 3 records</text>
+</g>
+<g id="cfg-pa">
+<rect x="24" y="1320" width="344" height="116" rx="8" fill="#2f6feb" fill-opacity="0.06" stroke="#2f6feb" stroke-width="1.25"/>
+<text x="40" y="1344" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">With local aggregation</text>
+<text x="40" y="1366" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine glass   (14, 0)</text>
+<text x="40" y="1382" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine bottle  (0, 3)</text>
+<text x="40" y="1422" font-size="11.5" font-weight="600" fill="#59636e" xml:space="preserve">sent to the reducers: 2 records</text>
+</g>
+<g id="cfg-sa">
+<rect x="392" y="1320" width="344" height="116" rx="8" fill="#2f6feb" fill-opacity="0.06" stroke="#2f6feb" stroke-width="1.25"/>
+<text x="408" y="1344" font-size="13" font-weight="600" fill="#1f2328" xml:space="preserve">With local aggregation</text>
+<text x="408" y="1366" font-size="11.5" font-family="ui-monospace, &#x27;SF Mono&#x27;, Menlo, Consolas, monospace" fill="#1f2328" xml:space="preserve">red wine   [glass (14, 0), bottle (0, 3)]</text>
+<text x="408" y="1422" font-size="11.5" font-weight="600" fill="#59636e" xml:space="preserve">sent to the reducers: 1 record</text>
+</g>
+<text x="24" y="1460" font-size="11.5" fill="#59636e" xml:space="preserve">Local aggregation = the mapper sums consecutive records of the same key before sending (it keeps</text>
+<text x="24" y="1476" font-size="11.5" fill="#59636e" xml:space="preserve">only the previous key, O(1) memory), and a Combiner sums again on each mapper machine. Job 2 uses</text>
+<text x="24" y="1492" font-size="11.5" fill="#59636e" xml:space="preserve">the same Combiner idea for the table rows. All four ways give exactly the same output; only the</text>
+<text x="24" y="1508" font-size="11.5" fill="#59636e" xml:space="preserve">number and size of the records sent to the reducers change (measured in reports/statistics.md).</text>
 </svg>

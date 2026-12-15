@@ -22,9 +22,8 @@ identical output (checked line by line).
 **Reports** (generated from the EMR counters with `./docker/entrypoint.sh report`): [`reports/statistics.md`](reports/statistics.md) (records, bytes and keys sent to the reducers for pairs/stripes,
 with and without local aggregation, plus running times) and [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words).
 
-**Diagrams** (`docs/diagrams/`): [`pipeline-flow.svg`](docs/diagrams/pipeline-flow.svg) (what each job does, with one
-trigram followed through), [`runs.svg`](docs/diagrams/runs.svg) (the four full-corpus runs) and
-[`design-choices.svg`](docs/diagrams/design-choices.svg) (the main decisions and why).
+**Diagram:** [`docs/diagrams/pipeline-flow.svg`](docs/diagrams/pipeline-flow.svg): what each job does with one trigram
+followed through, and what Job 1 sends in the four configurations (pairs or stripes, with or without local aggregation).
 
 ## 1. What is computed: deleted estimation
 
