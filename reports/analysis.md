@@ -1,7 +1,7 @@
 # Analysis: top-5 next words for 10 word pairs
 
-Taken from the submitted output (full corpus, deleted estimation with the MLE fallback for empty r-rows),
-with `python3 tools/top5.py <output dir> --pairs ...`. P is the joint probability P(w1 w2 w3); inside one
+Taken from the submitted output (full corpus, deleted estimation with the MLE fallback for empty r-rows): the
+first 5 lines of each w1 w2 group, which the output already sorts by P descending. P is the joint probability P(w1 w2 w3); inside one
 w1w2 group it ranks the next words exactly as P(w3 | w1 w2) would, because the two differ only by the
 shared factor P(w1 w2).
 
