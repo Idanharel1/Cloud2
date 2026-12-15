@@ -9,12 +9,13 @@
 
 | Path | Content |
 |---|---|
-| `s3://lotem-idan-dsp-2/final/knowledge-base.tsv` | the output: 6,661,980 lines `w1 w2 w3 <TAB> P`, sorted by w1w2 ascending, then P descending |
+| `s3://lotem-idan-dsp-2/final/output/` | the output, `part-r-00000` … `part-r-00015`: 6,661,980 lines `w1 w2 w3 <TAB> P`, sorted by w1w2 ascending, then P descending |
 | `s3://lotem-idan-dsp-2/final/statistics.md` | the statistics report (same as `reports/statistics.md`) |
 | `s3://lotem-idan-dsp-2/final/statistics/` | the Hadoop counters of the four runs: `pairs-agg.tsv`, `pairs-noagg.tsv`, `stripes-agg.tsv`, `stripes-noagg.tsv` |
 
-The knowledge base is the 16 reducer files of the pairs run (`part-r-00000` … `part-r-00015`, globally ordered by the
-TotalOrderPartitioner) joined in order. The stripes run produced an identical output (checked line by line).
+The 16 files are the reducer outputs of Job 4 in the pairs run. The TotalOrderPartitioner gives each reducer one range
+of keys, so each file is sorted and the files read in order form one sorted list. The stripes run produced an
+identical output (checked line by line).
 
 **Reports** (generated from the EMR counters with `./docker/entrypoint.sh report`): [`reports/statistics.md`](reports/statistics.md) (records, bytes and keys sent to the reducers for pairs/stripes,
 with and without local aggregation, plus running times) and [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words).
@@ -114,7 +115,9 @@ Inside the dev container: `./docker/entrypoint.sh build | test | launch | downlo
 - `./tools/s3-finalize.sh --apply` puts the final files in `s3://<bucket>/final/` and deletes everything else in the
   bucket (dry run without `--apply`).
 - `python3 tools/generate.py <output dir>` writes sentences with the model (start from a random trigram, then sample the
-  next word from P(w3 | last two words)); `tools/top5.py` prints the top-5 next words of given pairs.
+  next word from P(w3 | last two words)). `--start "new york city"` sets the first words; `--backoff` continues from a
+  trigram starting with the last word when no trigram starts with the last two (marked `|`), because removing stop words
+  leaves many pairs with no continuation. `tools/top5.py` prints the top-5 next words of given pairs.
 
 Driver arguments (key=value): `input`, `work`, `mode=pairs|stripes`, `agg=true|false`, `jobs=0,1,2,3,4`, `reducers`,
 `maxSplits` (test runs on a slice), `conf:KEY=VALUE` (any Hadoop setting). The stop-word list is bundled in the jar.
