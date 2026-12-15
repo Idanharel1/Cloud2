@@ -7,19 +7,7 @@ set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 # Load .env if present (dev container); with `docker run --env-file .env` the variables are already set.
-# Read line by line (not with `source`) so values like RUNS=a;b;c are taken literally, as with --env-file.
-if [ -f .env ]; then
-  while IFS= read -r line || [ -n "$line" ]; do
-    line="${line%$'\r'}"
-    case "$line" in ''|'#'*) continue ;; esac
-    key="${line%%=*}"; val="${line#*=}"
-    # Trim spaces/tabs around key and value (a pasted trailing space breaks the AWS signature).
-    key="$(printf '%s' "$key" | tr -d ' \t')"
-    val="$(printf '%s' "$val" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-    val="${val%\"}"; val="${val#\"}"
-    export "$key=$val"
-  done < .env
-fi
+. "$ROOT/docker/env.sh"; load_env "$ROOT/.env"
 
 case "${1:-help}" in
   build)

@@ -34,7 +34,6 @@ import org.apache.hadoop.mapreduce.Reducer;
 import org.apache.hadoop.mapreduce.TaskCounter;
 import org.apache.hadoop.mapreduce.lib.input.MultipleInputs;
 import org.apache.hadoop.mapreduce.lib.input.SequenceFileInputFormat;
-import org.apache.hadoop.mapreduce.lib.input.TextInputFormat;
 import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
 import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
 import org.apache.hadoop.mapreduce.lib.output.SequenceFileOutputFormat;
@@ -50,8 +49,6 @@ import org.apache.hadoop.mapreduce.lib.partition.TotalOrderPartitioner;
  *   agg=true|false    local aggregation (in-mapper O(1) + combiner) in jobs 1-2
  *   jobs=0,1,2,3,4    which jobs to run
  *   reducers=N        reduce tasks per job (default 1)
- *   inputFormat=seq|text   seq for the EMR dataset (default), text for plain local files
- *   stopwords=PATH    optional stop-word list (default: bundled list)
  *   conf:KEY=VALUE    a Hadoop setting applied to every job (repeatable)
  *   maxSplits=K       job 0 reads only the first K input splits (cheap test run; default all)
  *   sampleFreq, sampleMax, sampleSplits   job 4 TotalOrderPartitioner sampling (defaults 0.01, 10000, 20)
@@ -107,7 +104,6 @@ public class Driver {
 
         base.set(Conf.MODE, mode);
         base.setBoolean(Conf.AGG, agg);
-        if (a.containsKey("stopwords")) base.set(Conf.STOPWORDS, a.get("stopwords"));
         boolean stripes = Conf.isStripes(base);
 
         if (jobs.contains("0") && !runJob0(new Path(req("input")), job0, nFile)) return false;
@@ -127,7 +123,7 @@ public class Driver {
         Job j = newJob("job0-filter", out);
         j.setMapperClass(Job0Filter.FilterMapper.class);
         j.setNumReduceTasks(0);
-        j.setInputFormatClass("text".equals(a.get("inputFormat")) ? TextInputFormat.class : Job0Filter.SeqInput.class);
+        j.setInputFormatClass(Job0Filter.SeqInput.class);
         if (a.containsKey("maxSplits")) j.getConfiguration().setInt(LimitedSequenceFileInputFormat.MAX_SPLITS, Integer.parseInt(a.get("maxSplits")));
         FileInputFormat.addInputPath(j, in);
         j.setOutputKeyClass(Text.class);

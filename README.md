@@ -5,9 +5,16 @@
 | _fill in_ | _fill in_ | _fill in_ |
 | _fill in_ | _fill in_ | _fill in_ |
 
-**Output (full corpus):** `s3://lotem-idan-dsp-2/work/pairs-agg/mle/output/` — 16 files `part-r-00000` … `part-r-00015`,
-one line per trigram `w1 w2 w3 <TAB> P`, 6,661,980 lines. Read in file order they form one list sorted by w1w2 ascending,
-then P descending. The stripes run produced an identical output (checked line by line).
+**Results in S3** (everything else was removed from the bucket):
+
+| Path | Content |
+|---|---|
+| `s3://lotem-idan-dsp-2/final/knowledge-base.tsv` | the output: 6,661,980 lines `w1 w2 w3 <TAB> P`, sorted by w1w2 ascending, then P descending |
+| `s3://lotem-idan-dsp-2/final/statistics.md` | the statistics report (same as `reports/statistics.md`) |
+| `s3://lotem-idan-dsp-2/final/statistics/` | the Hadoop counters of the four runs: `pairs-agg.tsv`, `pairs-noagg.tsv`, `stripes-agg.tsv`, `stripes-noagg.tsv` |
+
+The knowledge base is the 16 reducer files of the pairs run (`part-r-00000` … `part-r-00015`, globally ordered by the
+TotalOrderPartitioner) joined in order. The stripes run produced an identical output (checked line by line).
 
 **Reports** (generated from the EMR counters with `./docker/entrypoint.sh report`): [`reports/statistics.md`](reports/statistics.md) (records, bytes and keys sent to the reducers for pairs/stripes,
 with and without local aggregation, plus running times) and [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words).
@@ -104,11 +111,13 @@ Inside the dev container: `./docker/entrypoint.sh build | test | launch | downlo
   - Jobs 3–4 again for both implementations with `JOB_CONF=mapreduce.map.speculative=false,dsp.fallback=mle`
 - `download` copies the `stats.tsv` files and the outputs into `results/` (local, not submitted); `report` writes
   `reports/statistics.md` and checks that the pairs and stripes outputs are identical.
+- `./tools/s3-finalize.sh --apply` puts the final files in `s3://<bucket>/final/` and deletes everything else in the
+  bucket (dry run without `--apply`).
 - `python3 tools/generate.py <output dir>` writes sentences with the model (start from a random trigram, then sample the
   next word from P(w3 | last two words)); `tools/top5.py` prints the top-5 next words of given pairs.
 
 Driver arguments (key=value): `input`, `work`, `mode=pairs|stripes`, `agg=true|false`, `jobs=0,1,2,3,4`, `reducers`,
-`stopwords`, `maxSplits` (test runs on a slice), `conf:KEY=VALUE` (any Hadoop setting).
+`maxSplits` (test runs on a slice), `conf:KEY=VALUE` (any Hadoop setting). The stop-word list is bundled in the jar.
 
 ## 5. Testing
 

@@ -21,7 +21,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /**
- * Runs on your computer: uploads the job jar (and an optional stop-word list) to S3, then creates an
+ * Runs on your computer: uploads the job jar to S3, then creates an
  * EMR cluster whose steps are the pipeline runs. The cluster terminates by itself after the last step
  * (or after a failed step), so it does not keep costing money.
  *
@@ -31,7 +31,6 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
  * Arguments (key=value):
  *   bucket=NAME            your S3 bucket (required)
  *   jar=PATH               local path of the job jar (default ../target/ass2-1.0.jar)
- *   stopwords=PATH         local stop-word file to upload (optional; else the bundled list is used)
  *   runs=SPEC              ';'-separated mode:agg:jobs (default: the four statistics runs)
  *   input=S3PATH           raw 3-gram input (default: eng-us-all 3gram)
  *   reducers=N             reduce tasks per job (default 8)
@@ -69,11 +68,6 @@ public class EmrLauncher {
 
             Path jar = Paths.get(a.getOrDefault("jar", "../target/ass2-1.0.jar"));
             upload(s3, bucket, "jars/ass2.jar", jar);
-            String stopArg = null;
-            if (a.containsKey("stopwords")) {
-                upload(s3, bucket, "jars/stopwords.txt", Paths.get(a.get("stopwords")));
-                stopArg = "stopwords=" + base + "/jars/stopwords.txt";
-            }
 
             List<StepConfig> steps = new ArrayList<>();
             for (String run : a.getOrDefault("runs", DEFAULT_RUNS).split(";")) {
@@ -85,7 +79,6 @@ public class EmrLauncher {
                 args.add("agg=" + p[1]);
                 args.add("jobs=" + p[2]);
                 args.add("reducers=" + a.getOrDefault("reducers", "8"));
-                if (stopArg != null) args.add(stopArg);
                 if (a.containsKey("maxSplits")) args.add("maxSplits=" + a.get("maxSplits"));
                 if (a.containsKey("jobConf"))
                     for (String kv : a.get("jobConf").split(",")) if (!kv.trim().isEmpty()) args.add("conf:" + kv.trim());

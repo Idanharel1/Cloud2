@@ -13,8 +13,6 @@ public final class Conf {
     /** What job 3 does with a trigram whose r has no table row (0/0): "none" = leave it out (default),
      *  "mle" = P = r / N. With "mle", jobs 3-4 write under <run>/mle/ so the default output is kept. */
     public static final String FALLBACK = "dsp.fallback";
-    /** Optional path (local/HDFS/S3) of a stop-word list, one word per line. Default: bundled list. */
-    public static final String STOPWORDS = "dsp.stopwords";
 
     public static boolean isStripes(org.apache.hadoop.conf.Configuration c) {
         return "stripes".equalsIgnoreCase(c.get(MODE, "pairs"));

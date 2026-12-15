@@ -11,8 +11,6 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
-import org.apache.hadoop.conf.Configuration;
-import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.io.LongWritable;
 import org.apache.hadoop.io.Text;
 import org.apache.hadoop.mapreduce.Mapper;
@@ -35,11 +33,8 @@ public class Job0Filter {
         private final TwoLongs outVal = new TwoLongs();
 
         @Override protected void setup(Context ctx) throws IOException {
-            Configuration conf = ctx.getConfiguration();
-            String p = conf.get(Conf.STOPWORDS);
-            InputStream in = (p == null || p.isEmpty())
-                ? Job0Filter.class.getResourceAsStream("/stopwords.txt")
-                : new Path(p).getFileSystem(conf).open(new Path(p));
+            // The course stop-word list, bundled in the jar.
+            InputStream in = Job0Filter.class.getResourceAsStream("/stopwords.txt");
             try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = r.readLine()) != null) {
