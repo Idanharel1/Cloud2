@@ -2,8 +2,10 @@
 
 | Name | Username | ID |
 |---|---|---|
-| _fill in_ | _fill in_ | _fill in_ |
-| _fill in_ | _fill in_ | _fill in_ |
+| Idan Harel | voclabs/user5705125=harelid@post.bgu.ac.il | 314938853 |
+| Lotem Shafirstein | voclabs/user5800279=shafirst@post.bgu.ac.il | 322876269 |
+
+**Output:** https://lotem-idan-dsp-2.s3.amazonaws.com/final/index.html (public page with links to every file)
 
 **Results in S3** (everything else was removed from the bucket):
 
@@ -19,8 +21,9 @@ The 16 files are the reducer outputs of Job 4 in the pairs run. The TotalOrderPa
 of keys, so each file is sorted and the files read in order form one sorted list. The stripes run produced an
 identical output (checked line by line).
 
-**Reports** (generated from the EMR counters with `./docker/entrypoint.sh report`): [`reports/statistics.md`](reports/statistics.md) (records, bytes and keys sent to the reducers for pairs/stripes,
-with and without local aggregation, plus running times) and [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words).
+**Reports:** [`reports/statistics.md`](reports/statistics.md) (generated from the EMR counters by `./docker/entrypoint.sh report`: records, bytes and keys sent to the reducers for pairs/stripes,
+with and without local aggregation, plus running times), [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words) and
+[`reports/sentences.md`](reports/sentences.md) (sentences generated with the model by `tools/generate.py`).
 
 **Diagram:** [`docs/diagrams/pipeline-flow.svg`](docs/diagrams/pipeline-flow.svg): what each job does with one trigram
 followed through, and what Job 1 sends in the four configurations (pairs or stripes, with or without local aggregation).
@@ -117,12 +120,12 @@ Inside the dev container: `./docker/entrypoint.sh build | test | launch | downlo
   - Jobs 3–4 again for both implementations with `JOB_CONF=mapreduce.map.speculative=false,dsp.fallback=mle`
 - `download` copies the `stats.tsv` files and the outputs into `results/` (local, not submitted); `report` writes
   `reports/statistics.md` and checks that the pairs and stripes outputs are identical.
-- `./tools/s3-finalize.sh --apply` puts the final files in `s3://<bucket>/final/` and deletes everything else in the
-  bucket (dry run without `--apply`).
+- `./tools/s3-finalize.sh --apply` puts the final files and an index page in `s3://<bucket>/final/` and deletes
+  everything else in the bucket (dry run without `--apply`).
 - `python3 tools/generate.py <output dir>` writes sentences with the model (start from a random trigram, then sample the
   next word from P(w3 | last two words)). `--start "new york city"` sets the first words; `--backoff` continues from a
   trigram starting with the last word when no trigram starts with the last two (marked `|`), because removing stop words
-  leaves many pairs with no continuation. `tools/top5.py` prints the top-5 next words of given pairs.
+  leaves many pairs with no continuation (examples in `reports/sentences.md`). `tools/top5.py` prints the top-5 next words of given pairs.
 
 Driver arguments (key=value): `input`, `work`, `mode=pairs|stripes`, `agg=true|false`, `jobs=0,1,2,3,4`, `reducers`,
 `maxSplits` (test runs on a slice), `conf:KEY=VALUE` (any Hadoop setting). The stop-word list is bundled in the jar.
