@@ -29,8 +29,10 @@ echo "Local final files:"; ls -l "$F" "$F/statistics"
 
 if [ -z "$APPLY" ]; then
   echo; echo "(dry run) would upload $F to $B/final/ and then delete:"
-  aws s3 ls "$B" --recursive | awk '{print $4}' | grep -v '^final/' | sed 's/^/  /' | head -40
-  echo "  ... ($(aws s3 ls "$B" --recursive | awk '{print $4}' | grep -vc '^final/') objects in total)"
+  aws s3 ls "$B" --recursive | awk '{print $4}' | grep -v '^final/' > /tmp/s3-delete.txt || true
+  echo "  objects  folder"
+  awk -F/ '{n=(NF>2)?$1"/"$2"/":$1"/"; c[n]++} END {for (k in c) printf "  %7d  %s\n", c[k], k}' /tmp/s3-delete.txt | sort -k2
+  echo "  $(wc -l < /tmp/s3-delete.txt) objects in total (full list: /tmp/s3-delete.txt)"
   exit 0
 fi
 
