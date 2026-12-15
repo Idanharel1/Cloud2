@@ -85,8 +85,8 @@ case "${1:-help}" in
     ;;
 
   report)
-    # Statistics report (markdown) from the downloaded stats.tsv files, and pairs vs stripes output check.
-    python3 tools/stats_report.py results > results/statistics.md && echo "wrote results/statistics.md"
+    # Statistics report (markdown, the submitted file) from the downloaded stats.tsv files, and pairs vs stripes check.
+    python3 tools/stats_report.py results > reports/statistics.md && echo "wrote reports/statistics.md"
     python3 tools/compare_outputs.py results/pairs-agg/output results/stripes-agg/output
     if [ -d results/pairs-agg/mle/output ] && [ -d results/stripes-agg/mle/output ]; then
       echo "MLE-fallback variant:"

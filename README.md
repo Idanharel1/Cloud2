@@ -9,7 +9,7 @@
 one line per trigram `w1 w2 w3 <TAB> P`, 6,661,980 lines. Read in file order they form one list sorted by w1w2 ascending,
 then P descending. The stripes run produced an identical output (checked line by line).
 
-**Reports:** [`reports/statistics.md`](reports/statistics.md) (records, bytes and keys sent to the reducers for pairs/stripes,
+**Reports** (generated from the EMR counters with `./docker/entrypoint.sh report`): [`reports/statistics.md`](reports/statistics.md) (records, bytes and keys sent to the reducers for pairs/stripes,
 with and without local aggregation, plus running times) and [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words).
 
 ## 1. What is computed: deleted estimation
@@ -37,9 +37,9 @@ it to the trigrams.
 formula is undefined. On the full corpus this happens for 7,280 trigrams — exactly the most frequent ones (a very large
 count is unique), 0.1% of the types but 14% of the probability mass ("new york city", "world war ii"). The submitted
 output gives them the maximum-likelihood estimate **P = r / N** (lecture notes 4.2), which is reliable for large
-counts; every other trigram keeps its deleted-estimation value unchanged. The version that leaves them out (the
-lecturer's instruction to ignore 0/0) is kept too: `s3://lotem-idan-dsp-2/work/pairs-agg/output/`, 6,654,700 lines.
-The code supports both with one setting (`dsp.fallback=mle`); see `reports/analysis.md` for the effect.
+counts; every other trigram keeps its deleted-estimation value unchanged. We also ran the version that leaves them out (the
+lecturer's instruction to ignore 0/0; 6,654,700 lines) and compared both in `reports/analysis.md`; only the chosen output
+is kept in S3. The code supports both with one setting (`dsp.fallback=mle`, default: leave them out).
 
 **Joint vs conditional.** The task text and the formula define the joint P(w1w2w3), which is what is output. The
 example in the assignment sums to 1 per w1w2, i.e. P(w3 | w1w2). Inside a w1w2 group both rank the next words in the
@@ -102,8 +102,10 @@ Inside the dev container: `./docker/entrypoint.sh build | test | launch | downlo
 - Runs used for the submission:
   - `RUNS=pairs:true:0,1,2,3,4` (full corpus), then `RUNS=stripes:true:1,2,3,4;pairs:false:1,2;stripes:false:1,2`
   - Jobs 3–4 again for both implementations with `JOB_CONF=mapreduce.map.speculative=false,dsp.fallback=mle`
-- `download` copies the `stats.tsv` files and the outputs into `results/`; `report` writes the statistics report and
-  checks that the pairs and stripes outputs are identical.
+- `download` copies the `stats.tsv` files and the outputs into `results/` (local, not submitted); `report` writes
+  `reports/statistics.md` and checks that the pairs and stripes outputs are identical.
+- `python3 tools/generate.py <output dir>` writes sentences with the model (start from a random trigram, then sample the
+  next word from P(w3 | last two words)); `tools/top5.py` prints the top-5 next words of given pairs.
 
 Driver arguments (key=value): `input`, `work`, `mode=pairs|stripes`, `agg=true|false`, `jobs=0,1,2,3,4`, `reducers`,
 `stopwords`, `maxSplits` (test runs on a slice), `conf:KEY=VALUE` (any Hadoop setting).

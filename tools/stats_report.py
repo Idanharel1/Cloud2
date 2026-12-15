@@ -77,3 +77,12 @@ if os.path.exists(timings):
           "Without local aggregation, jobs 1-2 took about the same time as with it (43-44 vs about 40 minutes) although "
           "they moved 39x more records: the bottleneck is reading and parsing on the 2-vCPU nodes, not the network. "
           "Aggregation still saves network, disk and sort work, which is what the counters above show.")
+
+OBSERVATIONS = r"""
+
+- **Local aggregation works.** In Job 1 it cuts the records sent to the reducers 39× (282.6M → 7.15M) and the shuffle bytes 7× (1.13 GB → 155 MB). In Job 2 the Combiner sends 67,710 records instead of 13.3M (99.5% less). The number of distinct keys is the same with and without aggregation, as it must be: aggregation removes redundant records, not keys.
+- **In-mapper combining vs Combiner (pairs, Job 1).** The in-mapper step (previous trigram only, O(1) memory) does almost all the work because the input is sorted by n-gram and then year, so a trigram's year rows are adjacent. The Combiner after it removes only 841 more records. In Job 2 the Combiner is the effective one, because only 13,322 distinct r values repeat inside each mapper.
+- **Pairs vs stripes.** Stripes has 2.9× fewer keys (2.28M w1w2 vs 6.66M trigrams) but sends about the same number of records with aggregation (6.51M vs 7.15M) and slightly more bytes. After stop-word filtering a w1w2 has on average only 2.9 next words, so a stripe merges little, unlike the word co-occurrence experiment of Lin (lecture notes 4.4), where stripes had far more neighbours per key.
+- **Time.** Job 0 dominates because it reads the 122 GB once; everything after it reads 8.8 GB of filtered rows. Without aggregation Jobs 1–2 took about as long as with it, so on 2-vCPU nodes the bottleneck is reading and parsing, not the network; aggregation still saves the network, disk and sort work shown above. A tuning test (smaller map containers, more tasks per node) made Job 0 only 4.5% faster for the same reason.
+"""
+print("\n## Observations" + OBSERVATIONS.rstrip())
