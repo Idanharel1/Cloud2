@@ -1,0 +1,4 @@
+# Kept in the repository (they keep .env and build output out of git and the Docker image), left out of the submission zip.
+.gitignore export-ignore
+.dockerignore export-ignore
+.gitattributes export-ignore

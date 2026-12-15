@@ -1,7 +1,6 @@
 #!/bin/bash
 # Project commands, used by the Docker image and inside the VS Code dev container.
-#   build  - build the job jar, the Hadoop jars for local runs (lib/) and the launcher
-#   test   - local end-to-end test (no AWS)
+#   build  - build the job jar and the launcher
 #   launch - start an EMR cluster; settings and AWS credentials come from the environment or .env
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,14 +12,8 @@ case "${1:-help}" in
   build)
     mvn -q -B package
     cp target/ass2-1.0.jar target/ass2.jar
-    rm -rf lib
-    mvn -q -B dependency:copy-dependencies -DincludeScope=provided -DoutputDirectory=lib
     (cd launcher && mvn -q -B compile dependency:copy-dependencies -DoutputDirectory=target/deps)
     echo "BUILD-OK"
-    ;;
-
-  test)
-    HADOOP_JARS="$ROOT/lib" ./run-tests.sh
     ;;
 
   launch)
@@ -46,43 +39,7 @@ case "${1:-help}" in
     exec java -cp "launcher/target/classes:launcher/target/deps/*" dsp.ass2.launcher.EmrLauncher "${args[@]}"
     ;;
 
-  download)
-    # Copies the 4 stats.tsv files and both outputs from S3 into results/ (needs the .env credentials).
-    : "${BUCKET:?set BUCKET in .env}"
-    if ! command -v aws >/dev/null; then
-      echo "Installing AWS CLI..."
-      apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
-      curl -sS -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
-      (cd /tmp && unzip -q -o awscliv2.zip && ./aws/install --update >/dev/null)
-    fi
-    export AWS_DEFAULT_REGION="${REGION:-us-east-1}"
-    for run in pairs-agg stripes-agg pairs-noagg stripes-noagg; do
-      mkdir -p "results/$run"
-      aws s3 cp "s3://$BUCKET/work/$run/stats.tsv" "results/$run/stats.tsv" --only-show-errors || echo "no stats for $run"
-    done
-    for run in pairs-agg stripes-agg; do
-      aws s3 sync "s3://$BUCKET/work/$run/output" "results/$run/output" --only-show-errors || echo "no output for $run"
-      # Optional MLE-fallback variant (jobs 3-4 with dsp.fallback=mle), kept separately.
-      if aws s3 ls "s3://$BUCKET/work/$run/mle/output/" >/dev/null 2>&1; then
-        mkdir -p "results/$run/mle"
-        aws s3 cp "s3://$BUCKET/work/$run/mle/stats.tsv" "results/$run/mle/stats.tsv" --only-show-errors || true
-        aws s3 sync "s3://$BUCKET/work/$run/mle/output" "results/$run/mle/output" --only-show-errors
-      fi
-    done
-    echo "DOWNLOAD-OK: see results/"
-    ;;
-
-  report)
-    # Statistics report (markdown, the submitted file) from the downloaded stats.tsv files, and pairs vs stripes check.
-    python3 tools/stats_report.py results > reports/statistics.md && echo "wrote reports/statistics.md"
-    python3 tools/compare_outputs.py results/pairs-agg/output results/stripes-agg/output
-    if [ -d results/pairs-agg/mle/output ] && [ -d results/stripes-agg/mle/output ]; then
-      echo "MLE-fallback variant:"
-      python3 tools/compare_outputs.py results/pairs-agg/mle/output results/stripes-agg/mle/output
-    fi
-    ;;
-
   *)
-    echo "commands: build | test | launch | download | report"
+    echo "commands: build | launch"
     ;;
 esac

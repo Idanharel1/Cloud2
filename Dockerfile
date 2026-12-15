@@ -1,6 +1,5 @@
-# One image that builds everything and can either run the local tests or launch the EMR runs.
+# One image that builds the job jar and the launcher, and launches the EMR runs.
 #   docker build -t dsp-ass2 .
-#   docker run --rm dsp-ass2 test                      # local end-to-end test (no AWS)
 #   docker run --rm --env-file .env dsp-ass2 launch    # start an EMR cluster (needs AWS credentials)
 FROM maven:3.9-eclipse-temurin-17
 
@@ -16,7 +15,7 @@ RUN mvn -q -B dependency:go-offline && (cd launcher && mvn -q -B dependency:go-o
 
 COPY . .
 
-# Job jar, Hadoop jars for local runs (lib/), launcher classes and its jars.
+# Job jar, launcher classes and its jars.
 RUN ./docker/entrypoint.sh build
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]

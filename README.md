@@ -10,7 +10,7 @@
 The 16 files are the reducer outputs of Job 4. The TotalOrderPartitioner gives each reducer one range
 of keys, so each file is sorted and the files read in order form one sorted list.
 
-**Reports:** [`reports/statistics.md`](reports/statistics.md) (generated from the EMR counters by `./docker/entrypoint.sh report`: records, bytes and keys sent to the reducers for pairs/stripes,
+**Reports:** [`reports/statistics.md`](reports/statistics.md) (from the Hadoop counters of the EMR runs: records, bytes and keys sent to the reducers for pairs/stripes,
 with and without local aggregation, plus running times), [`reports/analysis.md`](reports/analysis.md) (10 word pairs, top-5 next words) and
 [`reports/sentences.md`](reports/sentences.md) (sentences generated with the model by `tools/generate.py`).
 
@@ -84,24 +84,22 @@ Everything runs in Docker (or the VS Code dev container in `.devcontainer/`, whi
 
 ```
 docker build -t dsp-ass2 .
-docker run --rm dsp-ass2 test                      # local end-to-end test, no AWS
 cp .env.example .env                               # AWS credentials, bucket and run settings
 docker run --rm --env-file .env dsp-ass2 launch    # starts the EMR cluster
 ```
 
-Inside the dev container: `./docker/entrypoint.sh build | test | launch | download | report`.
+Inside the dev container: `./docker/entrypoint.sh build | launch`.
 
-- `.env` holds the Learner Lab credentials and the run settings. It is in `.gitignore` and `.dockerignore`.
+- `.env` holds the Learner Lab credentials and the run settings. Never commit or share it.
 - `launch` uploads the jar, creates the cluster (1 master + core nodes sized from the input size, at most 8) with one
   step per run in `RUNS`, and the cluster terminates itself after the last step or a failure.
 - Runs used for the submission:
-  - `RUNS=pairs:true:0,1,2,3,4` (full corpus), then `RUNS=stripes:true:1,2,3,4,pairs:false:1,2,stripes:false:1,2`
+  - `RUNS=pairs:true:0,1,2,3,4` (full corpus), then `RUNS=stripes:true:1,2,3,4;pairs:false:1,2;stripes:false:1,2`
+    (runs are separated by `;`, the jobs of one run by `,`)
   - Jobs 3–4 again for both implementations with `JOB_CONF=mapreduce.map.speculative=false,dsp.fallback=mle`
-- `download` copies the `stats.tsv` files and the outputs into `results/` (local, not submitted), `report` writes
-  `reports/statistics.md` and checks that the pairs and stripes outputs are identical.
-- `./tools/s3-finalize.sh --apply` puts the final files and an index page in `s3://<bucket>/final/` and deletes
-  everything else in the bucket (dry run without `--apply`).
-- `python3 tools/generate.py <output dir>` writes sentences with the model (start from a random trigram, then sample the
+- The same settings in one launch: `.env.example` (`RUNS` with all four runs, `REDUCERS=16`,
+  `JOB_CONF=mapreduce.map.speculative=false,dsp.fallback=mle`).
+- `python3 tools/generate.py <output dir>` (the 16 files of `final/output/`, downloaded from the output page) writes sentences with the model (start from a random trigram, then sample the
   next word from P(w3 | last two words)). `--start "new york city"` sets the first words, `--backoff` continues from a
   trigram starting with the last word when no trigram starts with the last two (marked `|`), because removing stop words
   leaves many pairs with no continuation (examples in `reports/sentences.md`). `tools/top5.py` prints the top-5 next words of given pairs.
