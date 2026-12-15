@@ -102,7 +102,7 @@ Inside the dev container: `./docker/entrypoint.sh build | launch`.
 - `python3 tools/generate.py <output dir>` (the 16 files of `final/output/`, downloaded from the output page) writes sentences with the model (start from a random trigram, then sample the
   next word from P(w3 | last two words)). `--start "new york city"` sets the first words, `--backoff` continues from a
   trigram starting with the last word when no trigram starts with the last two (marked `|`), because removing stop words
-  leaves many pairs with no continuation (examples in `reports/sentences.md`). `tools/top5.py` prints the top-5 next words of given pairs.
+  leaves many pairs with no continuation (examples in `reports/sentences.md`).
 
 Driver arguments (key=value): `input`, `work`, `mode=pairs|stripes`, `agg=true|false`, `jobs=0,1,2,3,4`, `reducers`,
 `maxSplits` (test runs on a slice), `conf:KEY=VALUE` (any Hadoop setting). The stop-word list is bundled in the jar.
