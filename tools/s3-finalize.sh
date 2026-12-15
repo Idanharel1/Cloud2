@@ -48,7 +48,7 @@ echo "Link to give: https://$BUCKET.s3.amazonaws.com/final/index.html"
 
 if [ -z "$APPLY" ]; then
   echo; echo "(dry run) changes inside $B/final/:"
-  aws s3 sync "$F" "$B/final/" --delete --dryrun | sed 's/^/  /'
+  aws s3 sync "$F" "$B/final/" --delete --size-only --dryrun | sed 's/^/  /'
   echo; echo "(dry run) then delete everything outside final/:"
   aws s3 ls "$B" --recursive | awk '{print $4}' | grep -v '^final/' > /tmp/s3-delete.txt || true
   echo "  objects  folder"
@@ -58,7 +58,7 @@ if [ -z "$APPLY" ]; then
 fi
 
 # 2. Make final/ in S3 match results/final (also removes old files there), then check every file arrived.
-aws s3 sync "$F" "$B/final/" --delete --only-show-errors
+aws s3 sync "$F" "$B/final/" --delete --size-only --only-show-errors
 local_list=$(cd "$F" && find . -type f -printf '%P %s\n' | sort)
 remote_list=$(aws s3 ls "$B/final/" --recursive | awk -v p=final/ '{sub(p, "", $4); print $4, $3}' | sort)
 [ "$local_list" = "$remote_list" ] || { echo "final/ in S3 does not match results/final: nothing deleted"; diff <(echo "$local_list") <(echo "$remote_list"); exit 1; }
