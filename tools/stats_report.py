@@ -34,7 +34,14 @@ def fmt(n):
     return f"{n:,}" if n is not None else "–"
 
 data = {r: load(r) for r, _, _ in RUNS}
+# Jobs 3-4 of the submitted output were run with the MLE fallback (<run>/mle/stats.tsv); use those rows when present.
+for r, _, _ in RUNS:
+    m = load(os.path.join(r, "mle"))
+    if data[r] is not None and m is not None:
+        data[r].update({k: v for k, v in m.items() if k[0] in ("job3", "job4")})
 print("# Statistics report\n")
+print("All numbers are from the EMR runs on the full corpus (122 GB, 12.37 billion rows), 1 master + 8 core m4.large. "
+      "Jobs 3-4 are from the submitted run with the MLE fallback for empty r-rows (dsp.fallback=mle).\n")
 print("Records sent = records the reducers received (`REDUCE_INPUT_RECORDS`, after any combiner); "
       "size = `REDUCE_SHUFFLE_BYTES` (bytes moved in the shuffle); keys = `REDUCE_INPUT_GROUPS`. "
       "Map output = `MAP_OUTPUT_RECORDS` (after in-mapper combining, before the combiner).\n")
