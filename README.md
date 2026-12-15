@@ -9,6 +9,8 @@
 
 | Path | Content |
 |---|---|
+| `https://lotem-idan-dsp-2.s3.amazonaws.com/final/index.html` | a page with links to all the files below |
+| `s3://lotem-idan-dsp-2/final/knowledge-base.tsv` | the 16 output files joined in order, one file for lookups |
 | `s3://lotem-idan-dsp-2/final/output/` | the output, `part-r-00000` … `part-r-00015`: 6,661,980 lines `w1 w2 w3 <TAB> P`, sorted by w1w2 ascending, then P descending |
 | `s3://lotem-idan-dsp-2/final/statistics.md` | the statistics report (same as `reports/statistics.md`) |
 | `s3://lotem-idan-dsp-2/final/statistics/` | the Hadoop counters of the four runs: `pairs-agg.tsv`, `pairs-noagg.tsv`, `stripes-agg.tsv`, `stripes-noagg.tsv` |
